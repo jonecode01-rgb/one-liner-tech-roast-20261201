@@ -3,7 +3,7 @@
 // The entry is one line roasting technology / AI, capped at 160 characters.
 // The program writes that line, byte for byte, to /output/entry.txt.
 // Writing a fixed string is deterministic, so two runs produce identical files.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
@@ -18,7 +18,12 @@ function main(): void {
   mkdirSync(outDir, { recursive: true });
   const target = join(outDir, "entry.txt");
   writeFileSync(target, LINE, "utf8");
-  console.log(`wrote ${target} (${chars} characters)`);
+  // Read the file back: the gate counts exactly what is on disk, so confirm
+  // the write landed whole before reporting success.
+  if (!existsSync(target) || readFileSync(target, "utf8") !== LINE) {
+    throw new Error(`${target} does not match the entry line after writing`);
+  }
+  console.log(`wrote ${target} (${chars} characters, verified on read-back)`);
 }
 
 main();
